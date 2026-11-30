@@ -1,65 +1,118 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "DevOps Workshop";
+    ViewData["Title"] = "Azure Ops & Partner Readiness Monitor";
 }
 
-<div class="text-center py-5">
-    <h1 class="display-3 fw-bold text-primary">
-        🚀 DevOps Workshop
-    </h1>
-
-    <p class="lead mt-3">
-        Where developers stop saying
-        <em>"it works on my machine"</em>
-        and operations stop replying
-        <em>"sounds like a you problem."</em>
-    </p>
-
-    <p class="text-muted">
-        Learn how to build, automate, deploy, and monitor applications without
-        sacrificing your coffee breaks.
-    </p>
-
-    <div class="mt-4">
-        <a href="https://learn.microsoft.com/aspnet/core"
-           target="_blank"
-           rel="noopener noreferrer"
-           class="btn btn-primary btn-lg">
-            Start Building
-        </a>
-    </div>
-</div>
-
-<hr class="my-5" />
-
-<div class="row text-center">
-    <div class="col-md-4">
-        <h3>⚡ CI/CD</h3>
-        <p>
-            Because clicking "Publish" manually is not a deployment strategy.
-        </p>
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">Azure Ops &amp; Partner Readiness Monitor</h1>
+            <p class="text-muted mb-0">Automated Cloud Endpoint Telemetry &amp; CSP Domain Pre-Flight Validator</p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-dark">Last Checked: @Model.LastCheckedSast</span>
+            <div class="mt-2">
+                <a href="/" class="btn btn-sm btn-outline-primary">Refresh Telemetry</a>
+            </div>
+        </div>
     </div>
 
-    <div class="col-md-4">
-        <h3>☁️ Cloud</h3>
-        <p>
-            Deploy to the cloud and let someone else's computers do the heavy lifting.
-        </p>
-    </div>
+    <div class="row g-4">
+        <!-- Left Column: Automated Cloud Endpoint Health -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span>Azure &amp; Partner Center Gateway Health</span>
+                    <span class="badge bg-secondary">Threshold: &lt; 500ms</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Service / Gateway</th>
+                                    <th>Category</th>
+                                    <th>Latency</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Endpoints)
+                                {
+                                    var badgeClass = item.Status switch
+                                    {
+                                        "Operational" => "bg-success",
+                                        "Degraded" => "bg-warning text-dark",
+                                        _ => "bg-danger"
+                                    };
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@item.Name</div>
+                                            <small class="text-muted">@item.Url</small>
+                                        </td>
+                                        <td><span class="badge bg-light text-dark border">@item.Category</span></td>
+                                        <td class="fw-mono">@item.LatencyMs ms</td>
+                                        <td><span class="badge @badgeClass">@item.Status</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    <div class="col-md-4">
-        <h3>📊 Monitoring</h3>
-        <p>
-            Discover problems before your users become your monitoring system.
-        </p>
-    </div>
-</div>
+        <!-- Right Column: Partner Domain Readiness Validator -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">
+                    Partner Domain &amp; DNS Readiness Check
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        Verify reseller or client domain DNS, Mail (MX), SPF, and SSL reachability prior to Partner Center onboarding.
+                    </p>
 
-<div class="text-center mt-5">
-    <blockquote class="blockquote">
-        <p>
-            "A successful deployment is one nobody notices."
-        </p>
-    </blockquote>
+                    <form method="post" class="mb-3">
+                        <label asp-for="DomainInput" class="form-label fw-semibold">Client Domain</label>
+                        <div class="input-group">
+                            <input asp-for="DomainInput" class="form-control" placeholder="e.g. microsoft.com" required />
+                            <button type="submit" class="btn btn-primary">Run Check</button>
+                        </div>
+                    </form>
+
+                    @if (Model.ReadinessResult != null)
+                    {
+                        var r = Model.ReadinessResult;
+                        var alertClass = (r.DnsResolves && r.HasMxRecord && r.HasSpfRecord) ? "alert-success" : "alert-warning";
+
+                        <div class="alert @alertClass py-2 small fw-semibold">
+                            @r.Domain — @r.Summary
+                        </div>
+
+                        <ul class="list-group list-group-flush small">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>Public DNS Resolution (A/AAAA)</span>
+                                <span class="badge @(r.DnsResolves ? "bg-success" : "bg-danger")">@(r.DnsResolves ? "PASS" : "FAIL")</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>Mail Exchanger (MX Record)</span>
+                                <span class="badge @(r.HasMxRecord ? "bg-success" : "bg-danger")">@(r.HasMxRecord ? "PASS" : "MISSING")</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>SPF Policy (TXT v=spf1)</span>
+                                <span class="badge @(r.HasSpfRecord ? "bg-success" : "bg-danger")">@(r.HasSpfRecord ? "PASS" : "MISSING")</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>HTTPS / SSL Endpoint Active</span>
+                                <span class="badge @(r.HttpsReachable ? "bg-success" : "bg-secondary")">@(r.HttpsReachable ? "ACTIVE" : "UNREACHABLE")</span>
+                            </li>
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

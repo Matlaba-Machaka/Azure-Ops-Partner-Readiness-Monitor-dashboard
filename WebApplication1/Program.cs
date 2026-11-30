@@ -1,5 +1,7 @@
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddHttpClient<WebApplication1.Services.OpsMonitorService>();
+
 // Add services to the container.
 builder.Services.AddRazorPages();
 
